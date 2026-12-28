@@ -9,6 +9,13 @@ const SAMPLES = {
 
 function el(id) { return document.getElementById(id); }
 
+function node(tag, className, text) {
+  const n = document.createElement(tag);
+  if (className) n.className = className;
+  if (text !== undefined && text !== null) n.textContent = String(text);
+  return n;
+}
+
 async function api(path, opts = {}) {
   const res = await fetch(path, {
     headers: { "Content-Type": "application/json", ...(opts.headers || {}) },
@@ -54,16 +61,16 @@ async function refreshAll() {
 
 function renderRules(rules) {
   const box = el("rules-list");
-  box.innerHTML = "";
+  box.textContent = "";
   for (const r of rules) {
-    const item = document.createElement("div");
-    item.className = "list-item";
-    const main = document.createElement("div");
-    main.className = "list-item-main";
-    main.innerHTML = `<div class="mono"><strong>${r.id}</strong></div><div class="list-item-sub">${r.detail}</div>`;
-    const btn = document.createElement("button");
-    btn.className = "chip";
-    btn.textContent = r.enabled ? "Enabled" : "Disabled";
+    const item = node("div", "list-item");
+    const main = node("div", "list-item-main");
+    const title = node("div", "mono");
+    title.appendChild(node("strong", "", r.id));
+    main.append(title, node("div", "list-item-sub", r.detail));
+
+    const btn = node("button", "chip", r.enabled ? "Enabled" : "Disabled");
+    btn.type = "button";
     btn.onclick = async () => {
       await api("/api/rules", { method: "POST", body: JSON.stringify({ rule_id: r.id, enabled: !r.enabled }) });
       refreshAll();
@@ -75,29 +82,29 @@ function renderRules(rules) {
 
 function renderKeys(keys) {
   const box = el("keys-list");
-  box.innerHTML = "";
+  box.textContent = "";
   if (!keys.length) {
-    box.innerHTML = '<div class="muted">No API keys yet. Mint one above.</div>';
+    box.appendChild(node("div", "muted", "No API keys yet. Mint one above."));
     return;
   }
   for (const k of keys) {
-    const item = document.createElement("div");
-    item.className = "list-item";
-    const main = document.createElement("div");
-    main.className = "list-item-main";
-    main.innerHTML = `<div><strong>${k.name}</strong> <span class="mono">${k.key_prefix}...</span></div>
-      <div class="list-item-sub">Spent $${Number(k.spent_today_usd).toFixed(2)} / $${Number(k.daily_budget_usd).toFixed(2)} today &middot; ${k.rpm_limit} RPM ${k.revoked ? "&middot; REVOKED" : ""}</div>`;
+    const item = node("div", "list-item");
+    const main = node("div", "list-item-main");
+    const title = node("div");
+    title.append(node("strong", "", k.name), document.createTextNode(" "), node("span", "mono", `${k.key_prefix}...`));
+    const spentText = `Spent $${Number(k.spent_today_usd).toFixed(2)} / $${Number(k.daily_budget_usd).toFixed(2)} today \u00b7 ${k.rpm_limit} RPM${k.revoked ? " \u00b7 REVOKED" : ""}`;
+    main.append(title, node("div", "list-item-sub", spentText));
+
     if (!k.revoked) {
-      const btn = document.createElement("button");
-      btn.className = "chip";
-      btn.textContent = "Revoke";
+      const btn = node("button", "chip", "Revoke");
+      btn.type = "button";
       btn.onclick = async () => {
         await api(`/api/keys/${encodeURIComponent(k.id)}`, { method: "DELETE" });
         refreshAll();
       };
       item.append(main, btn);
     } else {
-      item.append(main);
+      item.appendChild(main);
     }
     box.appendChild(item);
   }
@@ -105,21 +112,20 @@ function renderKeys(keys) {
 
 function renderTools(tools) {
   const box = el("tools-list");
-  box.innerHTML = "";
+  box.textContent = "";
   if (!tools.length) {
-    box.innerHTML = '<div class="muted">No upstream tools registered yet.</div>';
+    box.appendChild(node("div", "muted", "No upstream tools registered yet."));
     return;
   }
   for (const t of tools) {
-    const item = document.createElement("div");
-    item.className = "list-item";
-    const main = document.createElement("div");
-    main.className = "list-item-main";
-    main.innerHTML = `<div class="mono"><strong>${t.name}</strong> ($${Number(t.price_usd).toFixed(4)}/call)</div>
-      <div class="list-item-sub">${t.method} ${t.upstream_url}</div>`;
-    const btn = document.createElement("button");
-    btn.className = "chip";
-    btn.textContent = "Delete";
+    const item = node("div", "list-item");
+    const main = node("div", "list-item-main");
+    const title = node("div", "mono");
+    title.append(node("strong", "", t.name), document.createTextNode(` ($${Number(t.price_usd).toFixed(4)}/call)`));
+    main.append(title, node("div", "list-item-sub", `${t.method} ${t.upstream_url}`));
+
+    const btn = node("button", "chip", "Delete");
+    btn.type = "button";
     btn.onclick = async () => {
       await api(`/api/tools/${encodeURIComponent(t.name)}`, { method: "DELETE" });
       refreshAll();
@@ -131,17 +137,20 @@ function renderTools(tools) {
 
 function renderAudit(entries) {
   const tbody = el("audit-body");
-  tbody.innerHTML = "";
+  tbody.textContent = "";
   for (const e of entries) {
-    const tr = document.createElement("tr");
-    tr.innerHTML = `<td class="mono">${e.seq}</td>
-      <td class="mono">${String(e.timestamp).slice(11, 19)}</td>
-      <td>${e.event_type}</td>
-      <td class="verdict-${e.verdict}">${e.verdict}</td>
-      <td class="mono">${e.tool_name || "-"}</td>
-      <td class="mono">${e.latency_ms}ms</td>
-      <td class="mono">$${Number(e.cost_usd).toFixed(4)}</td>
-      <td class="mono">${String(e.entry_hash).slice(0, 12)}</td>`;
+    const tr = node("tr");
+    const verdictClass = `verdict-${["ALLOWED", "BLOCKED", "REFUNDED"].includes(e.verdict) ? e.verdict : "ALLOWED"}`;
+    tr.append(
+      node("td", "mono", e.seq),
+      node("td", "mono", String(e.timestamp).slice(11, 19)),
+      node("td", "", e.event_type),
+      node("td", verdictClass, e.verdict),
+      node("td", "mono", e.tool_name || "-"),
+      node("td", "mono", `${e.latency_ms}ms`),
+      node("td", "mono", `$${Number(e.cost_usd).toFixed(4)}`),
+      node("td", "mono", String(e.entry_hash || "").slice(0, 12))
+    );
     tbody.appendChild(tr);
   }
 }
