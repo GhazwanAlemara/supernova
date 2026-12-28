@@ -1,0 +1,20 @@
+services:
+  supernova:
+    build: .
+    container_name: supernova-gateway
+    ports:
+      - "${SUPERNOVA_PORT:-8787}:8787"
+    environment:
+      - PORT=8787
+      - SUPERNOVA_DB_PATH=/app/data/supernova.db
+      - SUPERNOVA_ADMIN_TOKEN=${SUPERNOVA_ADMIN_TOKEN:-}
+      - SUPERNOVA_DEFAULT_DAILY_BUDGET_USD=${SUPERNOVA_DEFAULT_DAILY_BUDGET_USD:-5.00}
+      - SUPERNOVA_DEFAULT_RPM=${SUPERNOVA_DEFAULT_RPM:-60}
+      - SUPERNOVA_ALLOW_PRIVATE_UPSTREAMS=${SUPERNOVA_ALLOW_PRIVATE_UPSTREAMS:-false}
+      - STRIPE_WEBHOOK_SECRET=${STRIPE_WEBHOOK_SECRET:-}
+    volumes:
+      - supernova_data:/app/data
+    restart: unless-stopped
+
+volumes:
+  supernova_data:

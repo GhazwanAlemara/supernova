@@ -1,0 +1,36 @@
+{
+  "name": "supernova-gateway",
+  "version": "1.0.0",
+  "description": "Open-source self-hosted MCP Firewall, Spend-Cap Proxy & API Monetization Gateway for AI Agents (AGPL-3.0 + /ee/ commercial).",
+  "main": "src/server.js",
+  "bin": {
+    "supernova-gateway": "./bin/supernova.js"
+  },
+  "engines": {
+    "node": ">=22.5.0"
+  },
+  "scripts": {
+    "start": "node src/server.js",
+    "demo": "node bin/supernova.js demo",
+    "test": "node --test tests/supernova.test.js"
+  },
+  "keywords": [
+    "mcp",
+    "model-context-protocol",
+    "ai-security",
+    "mcp-gateway",
+    "prompt-injection",
+    "firewall",
+    "spend-cap",
+    "self-hosted",
+    "open-source",
+    "ai-agents"
+  ],
+  "author": "Data Genius LLC <support@supernova.cool>",
+  "license": "AGPL-3.0-only",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/GhazwanAlemara/supernova.git"
+  },
+  "homepage": "https://supernova.cool"
+}
