@@ -1,0 +1,14 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "supernova.fullname" . }}
+  labels:
+    {{- include "supernova.selector" . | nindent 4 }}
+spec:
+  type: ClusterIP
+  selector:
+    {{- include "supernova.selector" . | nindent 4 }}
+  ports:
+    - name: http
+      port: 8787
+      targetPort: http
