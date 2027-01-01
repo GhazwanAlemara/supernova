@@ -1,0 +1,67 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "supernova.fullname" . }}
+  labels:
+    {{- include "supernova.selector" . | nindent 4 }}
+spec:
+  # SQLite lives on a single RWO volume; avoid concurrent rollout writers.
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      {{- include "supernova.selector" . | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "supernova.selector" . | nindent 8 }}
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: supernova
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+          ports:
+            - name: http
+              containerPort: 8787
+          env:
+            - name: PORT
+              value: "8787"
+            - name: SUPERNOVA_DB_PATH
+              value: /app/data/supernova.db
+            - name: SUPERNOVA_ADMIN_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: {{ required "adminSecret.name is required" .Values.adminSecret.name | quote }}
+                  key: {{ required "adminSecret.key is required" .Values.adminSecret.key | quote }}
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: http
+            initialDelaySeconds: 5
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: http
+          resources:
+            {{- toYaml .Values.resources | nindent 12 }}
+          volumeMounts:
+            - name: data
+              mountPath: /app/data
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: {{ include "supernova.fullname" . }}

@@ -1,0 +1,17 @@
+# Build the repository Dockerfile, tag it and load/push it to your cluster.
+image:
+  repository: supernova-gateway
+  tag: "1.0.0"
+  pullPolicy: IfNotPresent
+
+# Existing Secret in the release namespace. Never set the token in values.
+adminSecret:
+  name: supernova-admin
+  key: SUPERNOVA_ADMIN_TOKEN
+
+persistence:
+  size: 1Gi
+  # Omit to use the default StorageClass.
+  storageClassName: null
+
+resources: {}
